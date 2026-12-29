@@ -1,1 +1,1 @@
-{ "appId": "io.github.chattihoudhayfa123_jpg.raccord", "appName": "Raccord", "webDir": "www", "backgroundColor": "#141414", "android": { "allowMixedContent": false } }
+{ "appId": "io.github.chattihoudhayfa123_jpg.raccord", "appName": "Raccord", "webDir": "www", "backgroundColor": "#141414", "android": { "allowMixedContent": false }, "plugins": { "SystemBars": { "style": "DARK" } } }
