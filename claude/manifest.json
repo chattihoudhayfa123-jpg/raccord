@@ -1,0 +1,20 @@
+{
+  "manifest_version": "0.3",
+  "name": "raccord",
+  "display_name": "Raccord",
+  "version": "1.0.0",
+  "description": "Edit videos in Raccord, the free video editor, by describing what you want",
+  "long_description": "Raccord is a free video editor that runs on your own computer. With this extension, Claude can import your clips, look at them, cut, add titles, captions, music and transitions, and export the result. Open Raccord, choose the Claude panel and press Connect.",
+  "author": { "name": "Raccord", "url": "https://raccord.onrender.com" },
+  "repository": { "type": "git", "url": "https://github.com/chattihoudhayfa123-jpg/raccord.git" },
+  "homepage": "https://raccord.onrender.com",
+  "documentation": "https://raccord.onrender.com/en/claude.html",
+  "support": "https://github.com/chattihoudhayfa123-jpg/raccord/issues",
+  "icon": "icon.png",
+  "server": { "type": "node", "entry_point": "server/raccord.mjs", "mcp_config": { "command": "node", "args": ["${__dirname}/server/raccord.mjs"], "env": {} } },
+  "tools_generated": true,
+  "keywords": ["video", "editing", "captions"],
+  "license": "MIT",
+  "privacy_policies": ["https://raccord.onrender.com/en/privacy.html"],
+  "compatibility": { "platforms": ["darwin", "win32", "linux"], "runtimes": { "node": ">=18.0.0" } }
+}

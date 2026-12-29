@@ -1,0 +1,1949 @@
+{
+ "shared": [
+  {
+   "name": "state",
+   "description": "Current project: format, duration, tracks (front to back), clips with ids and timeline times, media library, markers. Call it first, and again whenever you need fresh ids after an edit that split or removed clips.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "full": {
+      "type": "boolean",
+      "description": "Also return every setting of every clip (long)."
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "readOnly": true
+  },
+  {
+   "name": "look",
+   "description": "See the video. Returns one contact sheet of labelled frames. Without asset: the edited timeline exactly as it will be exported. With asset: the raw source file. Use it before choosing shots and after edits to check framing, text legibility and cuts.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "asset": {
+      "type": "string",
+      "description": "Media id, to look at a source file instead of the timeline"
+     },
+     "times": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "maxItems": 12,
+      "description": "Exact times in seconds. Default: evenly spread."
+     },
+     "from": {
+      "type": "number",
+      "description": "Start of the range to sample"
+     },
+     "to": {
+      "type": "number",
+      "description": "End of the range to sample"
+     },
+     "count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12,
+      "description": "Number of frames, default 8"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "readOnly": true
+  },
+  {
+   "name": "transcript",
+   "description": "What is said, with times, one line per phrase. Default: words as they stand on the timeline, in timeline seconds, ready for cut_ranges. With asset: whole source file in source seconds. Speech recognition runs on the person's device and may drop hesitations or mishear names. If the model is not on the device yet, the tool says its size: ask the person, then call again with allow_download true.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "asset": {
+      "type": "string",
+      "description": "Media id"
+     },
+     "words": {
+      "type": "boolean",
+      "description": "One line per word instead of per phrase, to place precise cuts"
+     },
+     "from": {
+      "type": "number",
+      "description": "Only after this time"
+     },
+     "to": {
+      "type": "number",
+      "description": "Only before this time"
+     },
+     "language": {
+      "type": "string",
+      "description": "Two-letter code, default auto"
+     },
+     "allow_download": {
+      "type": "boolean",
+      "description": "The person agreed to download the speech model"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "readOnly": true
+  },
+  {
+   "name": "analyze",
+   "description": "Measure sound or picture. silences: quiet ranges of a clip in timeline seconds. beats: tempo and beat times of a clip in timeline seconds. loudness: LUFS of clips and of the whole mix. scenes: shot changes of a video clip in timeline seconds.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "what": {
+      "type": "string",
+      "description": "Measurement",
+      "enum": [
+       "silences",
+       "beats",
+       "loudness",
+       "scenes"
+      ]
+     },
+     "clip": {
+      "type": "string",
+      "description": "Clip id (not needed for loudness)"
+     },
+     "threshold": {
+      "type": "number",
+      "description": "silences: level in dB, default -28"
+     },
+     "min": {
+      "type": "number",
+      "description": "silences: minimum length in seconds, default 0.5"
+     },
+     "pad": {
+      "type": "number",
+      "description": "silences: margin kept on each side in seconds, default 0.1"
+     }
+    },
+    "required": [
+     "what"
+    ],
+    "additionalProperties": false
+   },
+   "readOnly": true
+  },
+  {
+   "name": "catalog",
+   "description": "Ids available in Raccord, to use in edit. Always look an id up here rather than guessing it.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "description": "Which list",
+      "enum": [
+       "titles",
+       "transitions",
+       "filters",
+       "effects",
+       "clip_animations",
+       "text_animations",
+       "caption_styles",
+       "sounds",
+       "shapes",
+       "fonts"
+      ]
+     },
+     "query": {
+      "type": "string",
+      "description": "Filter by words"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "additionalProperties": false
+   },
+   "readOnly": true
+  },
+  {
+   "name": "edit",
+   "description": "Change the edit. All ops run in order in one undoable step; if one fails, none is applied and the error says why. Later ops see the result of earlier ones.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "label": {
+      "type": "string",
+      "description": "Short name of this step, in the language of the person, shown in the undo history"
+     },
+     "ops": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "op": {
+           "type": "string",
+           "enum": [
+            "add_media"
+           ],
+           "description": "Put a library file on the timeline. Without track, pictures go on the main track (inserted, later clips shift) and sound on its own track."
+          },
+          "asset": {
+           "type": "string",
+           "description": "Media id"
+          },
+          "at": {
+           "type": "number",
+           "description": "Timeline seconds"
+          },
+          "in": {
+           "type": "number",
+           "description": "Start inside the source, seconds"
+          },
+          "out": {
+           "type": "number",
+           "description": "End inside the source, seconds"
+          },
+          "layer": {
+           "type": "string",
+           "description": "main: the main track; over: a layer above, for b-roll or picture in picture",
+           "enum": [
+            "main",
+            "over"
+           ]
+          },
+          "dur": {
+           "type": "number",
+           "description": "For a still image, seconds"
+          },
+          "ref": {
+           "type": "string",
+           "description": "Your own short name for the new clip, usable as a clip id in later ops of the same call"
+          }
+         },
+         "required": [
+          "op",
+          "asset"
+         ],
+         "additionalProperties": false,
+         "description": "Put a library file on the timeline. Without track, pictures go on the main track (inserted, later clips shift) and sound on its own track."
+        },
+        {
+         "type": "object",
+         "properties": {
+          "op": {
+           "type": "string",
+           "enum": [
+            "add_title"
+           ],
+           "description": "Designed title from the catalog, placed above the picture. texts replaces its lines in order, and lines you leave out or empty are removed. Without texts the title keeps its sample words, so nearly always give them."
+          },
+          "title": {
+           "type": "string",
+           "description": "Title id"
+          },
+          "at": {
+           "type": "number",
+           "description": "Timeline seconds"
+          },
+          "dur": {
+           "type": "number",
+           "description": "Seconds"
+          },
+          "texts": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "ref": {
+           "type": "string",
+           "description": "Your own short name for the new clip, usable as a clip id in later ops of the same call"
+          }
+         },
+         "required": [
+          "op",
+          "title",
+          "at"
+         ],
+         "additionalProperties": false,
+         "description": "Designed title from the catalog, placed above the picture. texts replaces its lines in order."
+        },
+        {
+         "type": "object",
+         "properties": {
+          "op": {
+           "type": "string",
+           "enum": [
+            "add_text"
+           ],
+           "description": "Plain text."
+          },
+          "at": {
+           "type": "number",
+           "description": "Timeline seconds"
+          },
+          "dur": {
+           "type": "number",
+           "description": "Seconds"
+          },
+          "style": {
+           "type": "object",
+           "properties": {
+            "text": {
+             "type": "string",
+             "description": "Content"
+            },
+            "font": {
+             "type": "string",
+             "description": "Font name from the catalog"
+            },
+            "size": {
+             "type": "number",
+             "description": "Percent of frame height, 2 to 60"
+            },
+            "weight": {
+             "type": "number",
+             "description": "100 to 900"
+            },
+            "italic": {
+             "type": "boolean",
+             "description": ""
+            },
+            "upper": {
+             "type": "boolean",
+             "description": "Capitals"
+            },
+            "color": {
+             "type": "string",
+             "description": "#rrggbb"
+            },
+            "align": {
+             "type": "string",
+             "description": "",
+             "enum": [
+              "left",
+              "center",
+              "right"
+             ]
+            },
+            "lineHeight": {
+             "type": "number",
+             "description": ""
+            },
+            "letterSpacing": {
+             "type": "number",
+             "description": ""
+            },
+            "width": {
+             "type": "number",
+             "description": "Maximum width, fraction of the frame"
+            },
+            "stroke": {
+             "description": "Outline or null",
+             "anyOf": [
+              {
+               "type": "null"
+              },
+              {
+               "type": "object",
+               "properties": {
+                "color": {
+                 "type": "string",
+                 "description": "#rrggbb"
+                },
+                "width": {
+                 "type": "number",
+                 "description": "0 to 1"
+                }
+               },
+               "required": [
+                "color",
+                "width"
+               ],
+               "additionalProperties": false
+              }
+             ]
+            },
+            "box": {
+             "description": "Background or null",
+             "anyOf": [
+              {
+               "type": "null"
+              },
+              {
+               "type": "object",
+               "properties": {
+                "color": {
+                 "type": "string",
+                 "description": "#rrggbb"
+                },
+                "opacity": {
+                 "type": "number",
+                 "description": "0 to 1"
+                },
+                "pad": {
+                 "type": "number",
+                 "description": "0 to 1"
+                },
+                "radius": {
+                 "type": "number",
+                 "description": "0 to 1"
+                },
+                "perLine": {
+                 "type": "boolean",
+                 "description": ""
+                }
+               },
+               "required": [
+                "color",
+                "opacity"
+               ],
+               "additionalProperties": false
+              }
+             ]
+            }
+           },
+           "required": [],
+           "additionalProperties": false
+          },
+          "x": {
+           "type": "number",
+           "description": "0 is centre"
+          },
+          "y": {
+           "type": "number",
+           "description": "0 is centre"
+          },
+          "ref": {
+           "type": "string",
+           "description": "Your own short name for the new clip, usable as a clip id in later ops of the same call"
+          }
+         },
+         "required": [
+          "op",
+          "at",
+          "style"
+         ],
+         "additionalProperties": false,
+         "description": "Plain text."
+        },
+        {
+         "type": "object",
+         "properties": {
+          "op": {
+           "type": "string",
+           "enum": [
+            "add_shape"
+           ],
+           "description": "Shape or sticker from the catalog."
+          },
+          "shape": {
+           "type": "string",
+           "description": "Shape id"
+          },
+          "at": {
+           "type": "number",
+           "description": "Timeline seconds"
+          },
+          "dur": {
+           "type": "number",
+           "description": "Seconds"
+          },
+          "fill": {
+           "type": "string",
+           "description": "#rrggbb"
+          },
+          "x": {
+           "type": "number",
+           "description": "0 is centre"
+          },
+          "y": {
+           "type": "number",
+           "description": "0 is centre"
+          },
+          "ref": {
+           "type": "string",
+           "description": "Your own short name for the new clip, usable as a clip id in later ops of the same call"
+          }
+         },
+         "required": [
+          "op",
+          "shape",
+          "at"
+         ],
+         "additionalProperties": false,
+         "description": "Shape or sticker from the catalog."
+        },
+        {
+         "type": "object",
+         "properties": {
+          "op": {
+           "type": "string",
+           "enum": [
+            "add_sound"
+           ],
+           "description": "Built-in sound effect or music loop from the catalog, free of rights."
+          },
+          "sound": {
+           "type": "string",
+           "description": "Sound id"
+          },
+          "at": {
+           "type": "number",
+           "description": "Timeline seconds"
+          },
+          "volume": {
+           "type": "number",
+           "description": "0 to 4"
+          },
+          "repeat": {
+           "type": "integer",
+           "minimum": 1,
+           "maximum": 60,
+           "description": "Loops: number of times in a row"
+          },
+          "ref": {
+           "type": "string",
+           "description": "Your own short name for the new clip, usable as a clip id in later ops of the same call"
+          }
+         },
+         "required": [
+          "op",
+          "sound",
+          "at"
+         ],
+         "additionalProperties": false,
+         "description": "Built-in sound effect or music loop from the catalog, free of rights."
+        },
+        {
+         "type": "object",
+         "properties": {
+          "op": {
+           "type": "string",
+           "enum": [
+            "add_adjust"
+           ],
+           "description": "Adjustment layer: colour, filter and effects applied to everything below, set with op set."
+          },
+          "at": {
+           "type": "number",
+           "description": "Timeline seconds"
+          },
+          "dur": {
+           "type": "number",
+           "description": "Seconds"
+          },
+          "ref": {
+           "type": "string",
+           "description": "Your own short name for the new clip, usable as a clip id in later ops of the same call"
+          }
+         },
+         "required": [
+          "op",
+          "at",
+          "dur"
+         ],
+         "additionalProperties": false,
+         "description": "Adjustment layer: colour, filter and effects applied to everything below, set with op set."
+        },
+        {
+         "type": "object",
+         "properties": {
+          "op": {
+           "type": "string",
+           "enum": [
+            "split"
+           ],
+           "description": "Cut at a time. Without clips, cuts every unlocked clip there."
+          },
+          "at": {
+           "type": "number",
+           "description": "Timeline seconds"
+          },
+          "clips": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "description": "Clip ids"
+          }
+         },
+         "required": [
+          "op",
+          "at"
+         ],
+         "additionalProperties": false,
+         "description": "Cut at a time. Without clips, cuts every unlocked clip there."
+        },
+        {
+         "type": "object",
+         "properties": {
+          "op": {
+           "type": "string",
+           "enum": [
+            "cut_ranges"
+           ],
+           "description": "Remove ranges of a clip, in timeline seconds as they are before this op, and close the gaps. The best way to remove silences, mistakes and digressions: give all ranges at once."
+          },
+          "clip": {
+           "type": "string",
+           "description": "Clip id"
+          },
+          "ranges": {
+           "type": "array",
+           "minItems": 1,
+           "items": {
+            "type": "object",
+            "properties": {
+             "a": {
+              "type": "number",
+              "description": "from"
+             },
+             "b": {
+              "type": "number",
+              "description": "to"
+             }
+            },
+            "required": [
+             "a",
+             "b"
+            ],
+            "additionalProperties": false
+           }
+          }
+         },
+         "required": [
+          "op",
+          "clip",
+          "ranges"
+         ],
+         "additionalProperties": false,
+         "description": "Remove ranges of a clip, in timeline seconds as they are before this op, and close the gaps. The best way to remove silences, mistakes and digressions: give all ranges at once."
+        },
+        {
+         "type": "object",
+         "properties": {
+          "op": {
+           "type": "string",
+           "enum": [
+            "trim"
+           ],
+           "description": "Change where a clip starts or ends, in timeline seconds."
+          },
+          "clip": {
+           "type": "string",
+           "description": "Clip id"
+          },
+          "start": {
+           "type": "number",
+           "description": "Timeline seconds"
+          },
+          "end": {
+           "type": "number",
+           "description": "Timeline seconds"
+          }
+         },
+         "required": [
+          "op",
+          "clip"
+         ],
+         "additionalProperties": false,
+         "description": "Change where a clip starts or ends, in timeline seconds."
+        },
+        {
+         "type": "object",
+         "properties": {
+          "op": {
+           "type": "string",
+           "enum": [
+            "move"
+           ],
+           "description": "Move a clip."
+          },
+          "clip": {
+           "type": "string",
+           "description": "Clip id"
+          },
+          "at": {
+           "type": "number",
+           "description": "Timeline seconds"
+          }
+         },
+         "required": [
+          "op",
+          "clip",
+          "at"
+         ],
+         "additionalProperties": false,
+         "description": "Move a clip."
+        },
+        {
+         "type": "object",
+         "properties": {
+          "op": {
+           "type": "string",
+           "enum": [
+            "order"
+           ],
+           "description": "Put the clips of the main track in this order."
+          },
+          "clips": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "description": "Clip ids"
+          }
+         },
+         "required": [
+          "op",
+          "clips"
+         ],
+         "additionalProperties": false,
+         "description": "Put the clips of the main track in this order."
+        },
+        {
+         "type": "object",
+         "properties": {
+          "op": {
+           "type": "string",
+           "enum": [
+            "remove"
+           ],
+           "description": "Delete clips. On the main track the gap closes."
+          },
+          "clips": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "description": "Clip ids"
+          }
+         },
+         "required": [
+          "op",
+          "clips"
+         ],
+         "additionalProperties": false,
+         "description": "Delete clips. On the main track the gap closes."
+        },
+        {
+         "type": "object",
+         "properties": {
+          "op": {
+           "type": "string",
+           "enum": [
+            "set"
+           ],
+           "description": "Change settings of clips."
+          },
+          "clips": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "description": "Clip ids"
+          },
+          "props": {
+           "type": "object",
+           "properties": {
+            "x": {
+             "description": "Horizontal position, fraction of the frame, 0 is centre, 0.5 right edge. A number, or keyframes [{t: seconds from clip start, v: value, e: linear|in|out|inout|hold|back|bounce}].",
+             "anyOf": [
+              {
+               "type": "number"
+              },
+              {
+               "type": "array",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "t": {
+                  "type": "number",
+                  "description": "seconds from clip start"
+                 },
+                 "v": {
+                  "type": "number",
+                  "description": "value"
+                 },
+                 "e": {
+                  "type": "string",
+                  "description": "easing towards the next key",
+                  "enum": [
+                   "linear",
+                   "in",
+                   "out",
+                   "inout",
+                   "hold",
+                   "back",
+                   "bounce"
+                  ]
+                 }
+                },
+                "required": [
+                 "t",
+                 "v"
+                ],
+                "additionalProperties": false
+               }
+              }
+             ]
+            },
+            "y": {
+             "description": "Vertical position, fraction of the frame, 0 is centre, 0.5 bottom edge. A number, or keyframes [{t: seconds from clip start, v: value, e: linear|in|out|inout|hold|back|bounce}].",
+             "anyOf": [
+              {
+               "type": "number"
+              },
+              {
+               "type": "array",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "t": {
+                  "type": "number",
+                  "description": "seconds from clip start"
+                 },
+                 "v": {
+                  "type": "number",
+                  "description": "value"
+                 },
+                 "e": {
+                  "type": "string",
+                  "description": "easing towards the next key",
+                  "enum": [
+                   "linear",
+                   "in",
+                   "out",
+                   "inout",
+                   "hold",
+                   "back",
+                   "bounce"
+                  ]
+                 }
+                },
+                "required": [
+                 "t",
+                 "v"
+                ],
+                "additionalProperties": false
+               }
+              }
+             ]
+            },
+            "scale": {
+             "description": "1 is normal size. A number, or keyframes [{t: seconds from clip start, v: value, e: linear|in|out|inout|hold|back|bounce}].",
+             "anyOf": [
+              {
+               "type": "number"
+              },
+              {
+               "type": "array",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "t": {
+                  "type": "number",
+                  "description": "seconds from clip start"
+                 },
+                 "v": {
+                  "type": "number",
+                  "description": "value"
+                 },
+                 "e": {
+                  "type": "string",
+                  "description": "easing towards the next key",
+                  "enum": [
+                   "linear",
+                   "in",
+                   "out",
+                   "inout",
+                   "hold",
+                   "back",
+                   "bounce"
+                  ]
+                 }
+                },
+                "required": [
+                 "t",
+                 "v"
+                ],
+                "additionalProperties": false
+               }
+              }
+             ]
+            },
+            "rot": {
+             "description": "Degrees. A number, or keyframes [{t: seconds from clip start, v: value, e: linear|in|out|inout|hold|back|bounce}].",
+             "anyOf": [
+              {
+               "type": "number"
+              },
+              {
+               "type": "array",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "t": {
+                  "type": "number",
+                  "description": "seconds from clip start"
+                 },
+                 "v": {
+                  "type": "number",
+                  "description": "value"
+                 },
+                 "e": {
+                  "type": "string",
+                  "description": "easing towards the next key",
+                  "enum": [
+                   "linear",
+                   "in",
+                   "out",
+                   "inout",
+                   "hold",
+                   "back",
+                   "bounce"
+                  ]
+                 }
+                },
+                "required": [
+                 "t",
+                 "v"
+                ],
+                "additionalProperties": false
+               }
+              }
+             ]
+            },
+            "opacity": {
+             "description": "0 to 1. A number, or keyframes [{t: seconds from clip start, v: value, e: linear|in|out|inout|hold|back|bounce}].",
+             "anyOf": [
+              {
+               "type": "number"
+              },
+              {
+               "type": "array",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "t": {
+                  "type": "number",
+                  "description": "seconds from clip start"
+                 },
+                 "v": {
+                  "type": "number",
+                  "description": "value"
+                 },
+                 "e": {
+                  "type": "string",
+                  "description": "easing towards the next key",
+                  "enum": [
+                   "linear",
+                   "in",
+                   "out",
+                   "inout",
+                   "hold",
+                   "back",
+                   "bounce"
+                  ]
+                 }
+                },
+                "required": [
+                 "t",
+                 "v"
+                ],
+                "additionalProperties": false
+               }
+              }
+             ]
+            },
+            "volume": {
+             "description": "1 is unchanged, 0 silent, up to 4. A number, or keyframes [{t: seconds from clip start, v: value, e: linear|in|out|inout|hold|back|bounce}].",
+             "anyOf": [
+              {
+               "type": "number"
+              },
+              {
+               "type": "array",
+               "items": {
+                "type": "object",
+                "properties": {
+                 "t": {
+                  "type": "number",
+                  "description": "seconds from clip start"
+                 },
+                 "v": {
+                  "type": "number",
+                  "description": "value"
+                 },
+                 "e": {
+                  "type": "string",
+                  "description": "easing towards the next key",
+                  "enum": [
+                   "linear",
+                   "in",
+                   "out",
+                   "inout",
+                   "hold",
+                   "back",
+                   "bounce"
+                  ]
+                 }
+                },
+                "required": [
+                 "t",
+                 "v"
+                ],
+                "additionalProperties": false
+               }
+              }
+             ]
+            },
+            "fit": {
+             "type": "string",
+             "description": "contain shows everything, cover fills the frame",
+             "enum": [
+              "contain",
+              "cover",
+              "stretch"
+             ]
+            },
+            "flipH": {
+             "type": "boolean",
+             "description": "Mirror"
+            },
+            "flipV": {
+             "type": "boolean",
+             "description": ""
+            },
+            "crop": {
+             "type": "object",
+             "properties": {
+              "l": {
+               "type": "number",
+               "description": "0 to 0.9"
+              },
+              "t": {
+               "type": "number",
+               "description": "0 to 0.9"
+              },
+              "r": {
+               "type": "number",
+               "description": "0 to 0.9"
+              },
+              "b": {
+               "type": "number",
+               "description": "0 to 0.9"
+              }
+             },
+             "required": [
+              "l",
+              "t",
+              "r",
+              "b"
+             ],
+             "additionalProperties": false
+            },
+            "blend": {
+             "type": "string",
+             "description": "",
+             "enum": [
+              "normal",
+              "multiply",
+              "screen",
+              "overlay",
+              "darken",
+              "lighten",
+              "add",
+              "difference",
+              "softlight",
+              "hardlight",
+              "exclusion",
+              "dodge",
+              "burn"
+             ]
+            },
+            "radius": {
+             "type": "number",
+             "description": "Rounded corners, 0 to 0.5"
+            },
+            "adjust": {
+             "type": "object",
+             "properties": {
+              "exposure": {
+               "type": "number",
+               "description": "-100 to 100, 0 neutral"
+              },
+              "contrast": {
+               "type": "number",
+               "description": "-100 to 100, 0 neutral"
+              },
+              "highlights": {
+               "type": "number",
+               "description": "-100 to 100, 0 neutral"
+              },
+              "shadows": {
+               "type": "number",
+               "description": "-100 to 100, 0 neutral"
+              },
+              "whites": {
+               "type": "number",
+               "description": "-100 to 100, 0 neutral"
+              },
+              "blacks": {
+               "type": "number",
+               "description": "-100 to 100, 0 neutral"
+              },
+              "temperature": {
+               "type": "number",
+               "description": "-100 to 100, 0 neutral"
+              },
+              "tint": {
+               "type": "number",
+               "description": "-100 to 100, 0 neutral"
+              },
+              "saturation": {
+               "type": "number",
+               "description": "-100 to 100, 0 neutral"
+              },
+              "vibrance": {
+               "type": "number",
+               "description": "-100 to 100, 0 neutral"
+              },
+              "hue": {
+               "type": "number",
+               "description": "-100 to 100, 0 neutral"
+              },
+              "fade": {
+               "type": "number",
+               "description": "-100 to 100, 0 neutral"
+              },
+              "sharpen": {
+               "type": "number",
+               "description": "-100 to 100, 0 neutral"
+              },
+              "clarity": {
+               "type": "number",
+               "description": "-100 to 100, 0 neutral"
+              },
+              "vignette": {
+               "type": "number",
+               "description": "-100 to 100, 0 neutral"
+              },
+              "grain": {
+               "type": "number",
+               "description": "-100 to 100, 0 neutral"
+              }
+             },
+             "required": [],
+             "additionalProperties": false,
+             "description": "Colour correction, only the given keys change"
+            },
+            "filter": {
+             "description": "Look from the catalog, or null",
+             "anyOf": [
+              {
+               "type": "null"
+              },
+              {
+               "type": "object",
+               "properties": {
+                "id": {
+                 "type": "string",
+                 "description": "Filter id"
+                },
+                "amount": {
+                 "type": "number",
+                 "description": "0 to 1"
+                }
+               },
+               "required": [
+                "id"
+               ],
+               "additionalProperties": false
+              }
+             ]
+            },
+            "effects": {
+             "type": "array",
+             "description": "Replaces the effects of the clip",
+             "items": {
+              "type": "object",
+              "properties": {
+               "id": {
+                "type": "string",
+                "description": "Effect id"
+               },
+               "amount": {
+                "type": "number",
+                "description": "0 to 1"
+               }
+              },
+              "required": [
+               "id"
+              ],
+              "additionalProperties": false
+             }
+            },
+            "cutout": {
+             "description": "Person cut out without a green screen, or null",
+             "anyOf": [
+              {
+               "type": "null"
+              },
+              {
+               "type": "object",
+               "properties": {
+                "mode": {
+                 "type": "string",
+                 "description": "remove: transparent, blur: blurred background, color: plain background",
+                 "enum": [
+                  "remove",
+                  "blur",
+                  "color"
+                 ]
+                },
+                "color": {
+                 "type": "string",
+                 "description": "#rrggbb"
+                },
+                "blur": {
+                 "type": "number",
+                 "description": "0 to 100"
+                }
+               },
+               "required": [
+                "mode"
+               ],
+               "additionalProperties": false
+              }
+             ]
+            },
+            "chroma": {
+             "description": "Green screen removal, or null",
+             "anyOf": [
+              {
+               "type": "null"
+              },
+              {
+               "type": "object",
+               "properties": {
+                "color": {
+                 "type": "string",
+                 "description": "Colour to remove, #rrggbb"
+                },
+                "similarity": {
+                 "type": "number",
+                 "description": "0 to 1"
+                },
+                "smooth": {
+                 "type": "number",
+                 "description": "0 to 1"
+                },
+                "spill": {
+                 "type": "number",
+                 "description": "0 to 1"
+                }
+               },
+               "required": [
+                "color"
+               ],
+               "additionalProperties": false
+              }
+             ]
+            },
+            "animIn": {
+             "description": "Entrance animation, or null",
+             "anyOf": [
+              {
+               "type": "null"
+              },
+              {
+               "type": "object",
+               "properties": {
+                "id": {
+                 "type": "string",
+                 "description": "Animation id"
+                },
+                "dur": {
+                 "type": "number",
+                 "description": "Seconds"
+                }
+               },
+               "required": [
+                "id"
+               ],
+               "additionalProperties": false
+              }
+             ]
+            },
+            "animOut": {
+             "description": "Exit animation, or null",
+             "anyOf": [
+              {
+               "type": "null"
+              },
+              {
+               "type": "object",
+               "properties": {
+                "id": {
+                 "type": "string",
+                 "description": "Animation id"
+                },
+                "dur": {
+                 "type": "number",
+                 "description": "Seconds"
+                }
+               },
+               "required": [
+                "id"
+               ],
+               "additionalProperties": false
+              }
+             ]
+            },
+            "muted": {
+             "type": "boolean",
+             "description": ""
+            },
+            "off": {
+             "type": "boolean",
+             "description": "Disabled"
+            },
+            "reverse": {
+             "type": "boolean",
+             "description": "Play backwards"
+            },
+            "pan": {
+             "type": "number",
+             "description": "-1 left to 1 right"
+            },
+            "fadeIn": {
+             "type": "number",
+             "description": "Sound fade in seconds"
+            },
+            "fadeOut": {
+             "type": "number",
+             "description": "Sound fade in seconds"
+            },
+            "keepPitch": {
+             "type": "boolean",
+             "description": "Keep the voice natural when the speed changes"
+            },
+            "denoise": {
+             "type": "number",
+             "description": "Noise reduction, 0 to 1"
+            },
+            "voice": {
+             "type": "number",
+             "description": "Voice enhancement, 0 to 1"
+            },
+            "duck": {
+             "type": "boolean",
+             "description": "Music clip: gets quieter while someone speaks"
+            },
+            "speed": {
+             "type": "number",
+             "description": "0.1 to 16. Changes the length of the clip"
+            },
+            "text": {
+             "type": "object",
+             "properties": {
+              "text": {
+               "type": "string",
+               "description": "Content"
+              },
+              "font": {
+               "type": "string",
+               "description": "Font name from the catalog"
+              },
+              "size": {
+               "type": "number",
+               "description": "Percent of frame height, 2 to 60"
+              },
+              "weight": {
+               "type": "number",
+               "description": "100 to 900"
+              },
+              "italic": {
+               "type": "boolean",
+               "description": ""
+              },
+              "upper": {
+               "type": "boolean",
+               "description": "Capitals"
+              },
+              "color": {
+               "type": "string",
+               "description": "#rrggbb"
+              },
+              "align": {
+               "type": "string",
+               "description": "",
+               "enum": [
+                "left",
+                "center",
+                "right"
+               ]
+              },
+              "lineHeight": {
+               "type": "number",
+               "description": ""
+              },
+              "letterSpacing": {
+               "type": "number",
+               "description": ""
+              },
+              "width": {
+               "type": "number",
+               "description": "Maximum width, fraction of the frame"
+              },
+              "stroke": {
+               "description": "Outline or null",
+               "anyOf": [
+                {
+                 "type": "null"
+                },
+                {
+                 "type": "object",
+                 "properties": {
+                  "color": {
+                   "type": "string",
+                   "description": "#rrggbb"
+                  },
+                  "width": {
+                   "type": "number",
+                   "description": "0 to 1"
+                  }
+                 },
+                 "required": [
+                  "color",
+                  "width"
+                 ],
+                 "additionalProperties": false
+                }
+               ]
+              },
+              "box": {
+               "description": "Background or null",
+               "anyOf": [
+                {
+                 "type": "null"
+                },
+                {
+                 "type": "object",
+                 "properties": {
+                  "color": {
+                   "type": "string",
+                   "description": "#rrggbb"
+                  },
+                  "opacity": {
+                   "type": "number",
+                   "description": "0 to 1"
+                  },
+                  "pad": {
+                   "type": "number",
+                   "description": "0 to 1"
+                  },
+                  "radius": {
+                   "type": "number",
+                   "description": "0 to 1"
+                  },
+                  "perLine": {
+                   "type": "boolean",
+                   "description": ""
+                  }
+                 },
+                 "required": [
+                  "color",
+                  "opacity"
+                 ],
+                 "additionalProperties": false
+                }
+               ]
+              }
+             },
+             "required": [],
+             "additionalProperties": false
+            }
+           },
+           "required": [],
+           "additionalProperties": false
+          }
+         },
+         "required": [
+          "op",
+          "clips",
+          "props"
+         ],
+         "additionalProperties": false,
+         "description": "Change settings of clips."
+        },
+        {
+         "type": "object",
+         "properties": {
+          "op": {
+           "type": "string",
+           "enum": [
+            "transition"
+           ],
+           "description": "Transition between a clip and the one before it on the same track. id null removes it. Omit clip to apply to every cut of the main track."
+          },
+          "clip": {
+           "type": "string",
+           "description": "Clip on the right of the cut"
+          },
+          "id": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "description": "Transition id"
+          },
+          "dur": {
+           "type": "number",
+           "description": "Seconds, default 0.5"
+          }
+         },
+         "required": [
+          "op",
+          "id"
+         ],
+         "additionalProperties": false,
+         "description": "Transition between a clip and the one before it on the same track. id null removes it. Omit clip to apply to every cut of the main track."
+        },
+        {
+         "type": "object",
+         "properties": {
+          "op": {
+           "type": "string",
+           "enum": [
+            "captions"
+           ],
+           "description": "Write captions yourself, with times. Replaces the current ones."
+          },
+          "cues": {
+           "type": "array",
+           "minItems": 1,
+           "items": {
+            "type": "object",
+            "properties": {
+             "t": {
+              "type": "number",
+              "description": "start"
+             },
+             "d": {
+              "type": "number",
+              "description": "length"
+             },
+             "text": {
+              "type": "string",
+              "description": "Text"
+             }
+            },
+            "required": [
+             "t",
+             "d",
+             "text"
+            ],
+            "additionalProperties": false
+           }
+          },
+          "style": {
+           "type": "string",
+           "description": "Caption style id"
+          }
+         },
+         "required": [
+          "op",
+          "cues"
+         ],
+         "additionalProperties": false,
+         "description": "Write captions yourself, with times. Replaces the current ones."
+        },
+        {
+         "type": "object",
+         "properties": {
+          "op": {
+           "type": "string",
+           "enum": [
+            "caption_style"
+           ],
+           "description": "Restyle the existing captions."
+          },
+          "style": {
+           "type": "string",
+           "description": "Caption style id"
+          }
+         },
+         "required": [
+          "op",
+          "style"
+         ],
+         "additionalProperties": false,
+         "description": "Restyle the existing captions."
+        },
+        {
+         "type": "object",
+         "properties": {
+          "op": {
+           "type": "string",
+           "enum": [
+            "project"
+           ],
+           "description": "Project settings."
+          },
+          "name": {
+           "type": "string",
+           "description": "Name"
+          },
+          "ratio": {
+           "type": "string",
+           "description": "",
+           "enum": [
+            "16:9",
+            "9:16",
+            "1:1",
+            "4:5",
+            "4:3",
+            "21:9"
+           ]
+          },
+          "fps": {
+           "type": "number",
+           "enum": [
+            24,
+            25,
+            30,
+            50,
+            60
+           ]
+          },
+          "background": {
+           "type": "string",
+           "description": "#rrggbb, or blur for a blurred copy of the picture"
+          }
+         },
+         "required": [
+          "op"
+         ],
+         "additionalProperties": false,
+         "description": "Project settings."
+        },
+        {
+         "type": "object",
+         "properties": {
+          "op": {
+           "type": "string",
+           "enum": [
+            "marker"
+           ],
+           "description": "Add a named marker."
+          },
+          "at": {
+           "type": "number",
+           "description": "Timeline seconds"
+          },
+          "name": {
+           "type": "string",
+           "description": "Name"
+          }
+         },
+         "required": [
+          "op",
+          "at"
+         ],
+         "additionalProperties": false,
+         "description": "Add a named marker."
+        }
+       ]
+      }
+     }
+    },
+    "required": [
+     "label",
+     "ops"
+    ],
+    "additionalProperties": false
+   },
+   "readOnly": false
+  },
+  {
+   "name": "auto_captions",
+   "description": "Create word-timed captions from the speech on the timeline. Do it after the cuts are final. Replaces existing captions.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "style": {
+      "type": "string",
+      "description": "Caption style id from the catalog"
+     },
+     "short": {
+      "type": "boolean",
+      "description": "Two or three words at a time, for vertical videos"
+     },
+     "language": {
+      "type": "string",
+      "description": "Two-letter code, default auto"
+     },
+     "fixes": {
+      "type": "array",
+      "description": "Corrections of misheard words",
+      "items": {
+       "type": "object",
+       "properties": {
+        "find": {
+         "type": "string",
+         "description": ""
+        },
+        "by": {
+         "type": "string",
+         "description": ""
+        }
+       },
+       "required": [
+        "find",
+        "by"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "allow_download": {
+      "type": "boolean",
+      "description": "The person agreed to download the speech model"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "readOnly": false
+  },
+  {
+   "name": "auto",
+   "description": "Automatic tools. stabilize: steady a shaky clip. reframe: crop a clip to the project format while following the subject. even_volume: bring clips to the same perceived loudness. track: make a text or shape clip follow the object it sits on.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "what": {
+      "type": "string",
+      "description": "",
+      "enum": [
+       "stabilize",
+       "reframe",
+       "even_volume",
+       "track"
+      ]
+     },
+     "clips": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "description": "Clip ids"
+     }
+    },
+    "required": [
+     "what",
+     "clips"
+    ],
+    "additionalProperties": false
+   },
+   "readOnly": false
+  },
+  {
+   "name": "undo",
+   "description": "Undo your last steps.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "steps": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "readOnly": false
+  },
+  {
+   "name": "skill",
+   "description": "Editing know-how written for Raccord. Read \"raccord\" before a first edit, then the one that matches the kind of video. Without name: the list.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Skill name"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "readOnly": true
+  },
+  {
+   "name": "project",
+   "description": "List, open or create projects. Creating or opening saves the current one first.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "do": {
+      "type": "string",
+      "description": "",
+      "enum": [
+       "list",
+       "new",
+       "open"
+      ]
+     },
+     "id": {
+      "type": "string",
+      "description": "Project id, for open"
+     },
+     "name": {
+      "type": "string",
+      "description": "For new"
+     },
+     "ratio": {
+      "type": "string",
+      "description": "For new",
+      "enum": [
+       "16:9",
+       "9:16",
+       "1:1",
+       "4:5",
+       "4:3",
+       "21:9"
+      ]
+     }
+    },
+    "required": [
+     "do"
+    ],
+    "additionalProperties": false
+   },
+   "readOnly": false
+  },
+  {
+   "name": "export",
+   "description": "Render the finished video. Only when the person asked for the file.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "File name without extension"
+     },
+     "format": {
+      "type": "string",
+      "description": "",
+      "enum": [
+       "mp4",
+       "webm",
+       "gif",
+       "mp3",
+       "wav"
+      ]
+     },
+     "height": {
+      "type": "integer",
+      "enum": [
+       2160,
+       1440,
+       1080,
+       720,
+       480,
+       360
+      ],
+      "description": "Shorter side for vertical videos too; default 1080"
+     },
+     "quality": {
+      "type": "string",
+      "description": "",
+      "enum": [
+       "low",
+       "medium",
+       "high",
+       "max"
+      ]
+     },
+     "from": {
+      "type": "number",
+      "description": "Seconds"
+     },
+     "to": {
+      "type": "number",
+      "description": "Seconds"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "readOnly": false
+  }
+ ],
+ "local": [
+  {
+   "name": "files",
+   "description": "List the media files of a folder on this computer, to choose what to import.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "folder": {
+      "type": "string",
+      "description": "Absolute path"
+     }
+    },
+    "required": [
+     "folder"
+    ],
+    "additionalProperties": false
+   },
+   "readOnly": true
+  },
+  {
+   "name": "import",
+   "description": "Import media files from this computer into the Raccord library (video, image, sound, .srt captions). Returns their media ids. Nothing is placed on the timeline: use edit.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "paths": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "maxItems": 100,
+      "description": "Absolute paths"
+     }
+    },
+    "required": [
+     "paths"
+    ],
+    "additionalProperties": false
+   },
+   "readOnly": false
+  },
+  {
+   "name": "open",
+   "description": "Open Raccord in the browser when it is not running, so the person can press Connect.",
+   "input_schema": {
+    "type": "object",
+    "properties": {},
+    "required": [],
+    "additionalProperties": false
+   },
+   "readOnly": false
+  }
+ ]
+}

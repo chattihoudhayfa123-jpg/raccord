@@ -1,0 +1,11 @@
+import { withPage, check, near } from './lib.mjs'
+await withPage(5208, async p => {
+  await p.waitForSelector('.home'); await p.click('.ratio >> nth=0'); await p.waitForSelector('.editor')
+  const add = (n, at) => p.evaluate(async ([n, at]) => { const [a] = await window.RT.importFiles([{ file: new File([await (await fetch('/tests/browser/media/' + n)).blob()], n, { type: 'video/mp4' }) }], { place: true, at }); return window.RT.get().project.clips.find(c => c.asset === a.id).id }, [n, at])
+  const press = async t => { await p.click(`.insp button:has-text("${t}")`); await p.waitForFunction(() => window.RT.get().tasks.length === 0, null, { timeout: 30000 }); await p.waitForTimeout(100) }
+  const clip = id => p.evaluate(id => window.RT.get().project.clips.find(c => c.id === id), id)
+  let id = await add('plans.mp4', 0); await p.evaluate(id => window.RT.select([id]), id); await press('Couper aux changements'); const c = await p.evaluate(() => window.RT.get().project.clips.map(c => c.start).sort()); check('plans coupés à 1 s et 2 s', c.length === 3 && near(c[1], 1, .05) && near(c[2], 2, .05), c)
+  await p.evaluate(() => { window.RT.set({ sel: window.RT.get().project.clips.map(c => c.id) }); window.RT.cmd.remove() }); id = await add('objet.mp4', 0)
+  const txt = await p.evaluate(() => { window.RT.seek(0); window.RT.cmd.addText(); const id = window.RT.get().sel[0]; window.RT.patch('x', c => { c.x = 120 / 640 - .5; c.y = 180 / 360 - .5; c.dur = 2.9 }); return id }); await p.evaluate(id => window.RT.set({ sel: [id], tab: 'image' }), txt); await press('Suivre'); const x = (await clip(txt)).x; const last = Array.isArray(x) ? x.at(-1) : null; check('le texte suit l’objet', last && near(last.v, (120 + 120 * last.t) / 640 - .5, .02), last ?? await p.evaluate(() => window.RT.get().toasts))
+  await p.evaluate(id => { window.RT.edit('f', q => { q.w = 1080; q.h = 1920 }); window.RT.set({ sel: [id], tab: 'image' }) }, id); await press('Recadrer'); const r = await clip(id); check('recadrage vertical animé', r.fit === 'cover' && Array.isArray(r.x), { fit: r.fit, x: JSON.stringify(r.x).slice(0, 160) })
+}, '/index.html?test=1', { viewport: { width: 1440, height: 900 }, locale: 'fr-FR' })

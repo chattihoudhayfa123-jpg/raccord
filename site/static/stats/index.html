@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Fréquentation de Raccord</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/stats/stats.css">
+<script src="/stats/stats.js" defer></script>
+</head>
+<body>
+<header class="top wrap">
+<a class="logo" href="/"><svg class="mark" viewBox="0 0 36 24" width="36" height="24" aria-hidden="true"><path d="M1 2h20L11 22H1z" fill="currentColor"/><path d="M26 2h9v20H16z" fill="#f0803c"/></svg>Raccord</a>
+</header>
+<main class="wrap board">
+<div class="head"><h1>Fréquentation</h1><p id="state" role="status"></p></div>
+<form id="login" hidden>
+<label for="key">Clé du tableau de bord</label>
+<div><input id="key" type="password" autocomplete="current-password" spellcheck="false" required><button class="btn main">Ouvrir</button></div>
+<p class="note">La clé se trouve sur Render, service raccord-stats, page Environment, ligne STATS_KEY. Elle reste ensuite dans ce navigateur.</p>
+</form>
+<div id="board" hidden>
+<p id="demo" class="demo" hidden>Chiffres d’exemple, inventés pour montrer la page</p>
+<div class="bar"><div class="seg" role="group" aria-label="Période"><button type="button" data-days="7">7 jours</button><button type="button" data-days="30">30 jours</button><button type="button" data-days="90">90 jours</button><button type="button" data-days="0">Tout</button></div><button type="button" class="btn small" id="reload">Actualiser</button><button type="button" class="btn small" id="csv">Exporter en CSV</button></div>
+<div class="tiles" id="tiles" role="group" aria-label="Mesure affichée"></div>
+<section class="card"><h2 id="title"></h2><div id="chart"></div><p class="note" id="explain"></p></section>
+<div class="lists" id="lists"></div>
+<details class="card"><summary>Tableau jour par jour</summary><div class="scroll"><table id="table"></table></div></details>
+<p class="note">Les visites des robots et des personnes qui refusent le suivi ne sont pas comptées. Une même personne qui revient un autre jour compte à nouveau comme visiteur. <button type="button" class="plain" id="out">Oublier la clé sur ce navigateur</button></p>
+</div>
+</main>
+</body>
+</html>

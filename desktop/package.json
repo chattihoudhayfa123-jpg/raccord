@@ -1,0 +1,32 @@
+{
+  "name": "raccord-desktop",
+  "productName": "Raccord",
+  "version": "1.0.0",
+  "description": "Montage vidéo gratuit et libre",
+  "author": "Raccord <chattihoudhayfa123-jpg@users.noreply.github.com>",
+  "homepage": "https://raccord.onrender.com",
+  "license": "MIT",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": { "start": "electron .", "dist": "electron-builder --publish never" },
+  "devDependencies": { "electron": "45.8.2", "electron-builder": "26.18.0" },
+  "build": {
+    "appId": "io.github.chattihoudhayfa123_jpg.raccord",
+    "productName": "Raccord",
+    "files": ["main.cjs", "preload.cjs", "picker.html", "picker.cjs", "app/**/*"],
+    "directories": { "output": "../release", "buildResources": "build" },
+    "asar": true,
+    "electronLanguages": ["fr", "en", "en-US"],
+    "fileAssociations": [{ "ext": "raccord", "name": "Projet Raccord", "role": "Editor", "mimeType": "application/x-raccord" }],
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "artifactName": "Raccord-Windows.${ext}" },
+    "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "deleteAppDataOnUninstall": false },
+    "mac": {
+      "target": [{ "target": "dmg", "arch": ["x64", "arm64"] }], "category": "public.app-category.video", "identity": "-", "hardenedRuntime": false,
+      "extendInfo": { "NSCameraUsageDescription": "Pour filmer directement dans votre montage.", "NSMicrophoneUsageDescription": "Pour enregistrer votre voix." }
+    },
+    "dmg": { "artifactName": "Raccord-Mac-${arch}.${ext}" },
+    "linux": { "target": ["AppImage", "deb"], "category": "AudioVideo", "maintainer": "Raccord <chattihoudhayfa123-jpg@users.noreply.github.com>", "synopsis": "Montage vidéo gratuit et libre" },
+    "appImage": { "artifactName": "Raccord-Linux.${ext}" },
+    "deb": { "artifactName": "Raccord-Linux.${ext}" }
+  }
+}

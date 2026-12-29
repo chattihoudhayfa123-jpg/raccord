@@ -1,0 +1,10 @@
+{
+  "name": "raccord",
+  "version": "1.0.0",
+  "description": "Edit videos in Raccord, a free video editor: tools to cut, title, caption and export, with nine editing guides",
+  "author": { "name": "Raccord" },
+  "homepage": "https://raccord.onrender.com",
+  "repository": "https://github.com/chattihoudhayfa123-jpg/raccord",
+  "license": "MIT",
+  "mcpServers": { "raccord": { "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/server/raccord.mjs"] } }
+}

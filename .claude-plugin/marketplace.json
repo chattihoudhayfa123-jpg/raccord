@@ -1,0 +1,8 @@
+{
+  "name": "raccord",
+  "owner": { "name": "Raccord" },
+  "description": "Edit videos in Raccord with Claude",
+  "plugins": [
+    { "name": "raccord", "source": "./claude", "description": "Edit videos in Raccord, a free video editor: tools to cut, title, caption and export, with nine editing guides", "version": "1.0.0", "license": "MIT", "homepage": "https://raccord.onrender.com" }
+  ]
+}

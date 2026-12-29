@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: raccord
+    runtime: static
+    buildCommand: npm ci && npm run build && node scripts/build-site.mjs
+    staticPublishPath: public-site
+    buildFilter:
+      ignoredPaths: ['stats/**', 'desktop/**', 'mobile/**', '.github/**', 'docs/**', 'README.md']
+    headers:
+      - { path: /*, name: X-Content-Type-Options, value: nosniff }
+      - { path: /*, name: Referrer-Policy, value: strict-origin-when-cross-origin }
+      - { path: /*, name: X-Frame-Options, value: DENY }
+      - { path: /app/*, name: Cross-Origin-Opener-Policy, value: same-origin }
+      - { path: /app/*, name: Cross-Origin-Embedder-Policy, value: credentialless }
+      - { path: /app/assets/*, name: Cache-Control, value: 'public, max-age=31536000, immutable' }
+      - { path: /app/sw.js, name: Cache-Control, value: no-cache }
+  - type: web
+    name: raccord-stats
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: stats
+    buildCommand: 'true'
+    startCommand: node server.mjs
+    healthCheckPath: /health
+    envVars:
+      - { key: NODE_VERSION, value: '24' }
+      - { key: SITE_ORIGIN, value: 'https://raccord.onrender.com' }
+      - { key: STATS_KEY, generateValue: true }
+      - { key: BACKUP_URL, value: 'https://raw.githubusercontent.com/chattihoudhayfa123-jpg/raccord/stats-backup/stats.txt' }
+      - key: REDIS_URL
+        fromService: { type: keyvalue, name: raccord-stats-kv, property: connectionString }
+  - type: keyvalue
+    name: raccord-stats-kv
+    plan: free
+    region: frankfurt
+    ipAllowList: []

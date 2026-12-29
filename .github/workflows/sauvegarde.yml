@@ -1,0 +1,18 @@
+name: Sauvegarder les statistiques
+# Copie chiffrée, une fois par jour. Sans la clé du tableau de bord, elle est illisible.
+on:
+  schedule: [{ cron: '17 3 * * *' }]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  copie:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          curl --fail --silent --show-error --retry 4 --retry-all-errors --max-time 120 https://raccord-stats.onrender.com/backup -o /tmp/stats.txt
+          test "$(wc -c < /tmp/stats.txt)" -gt 60
+          git config user.name github-actions && git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git checkout --orphan stats-backup && git rm -rfq . && cp /tmp/stats.txt stats.txt && git add stats.txt
+          git commit -qm "Copie du $(date -u +%F)" && git push -f origin stats-backup
