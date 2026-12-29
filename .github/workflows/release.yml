@@ -107,8 +107,8 @@ jobs:
     continue-on-error: true
     strategy:
       fail-fast: false
-      matrix: { nav: [webkit, firefox] }
-    runs-on: macos-latest
+      matrix: { include: [{ nav: webkit, os: macos-latest }, { nav: firefox, os: ubuntu-latest }] }
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -116,7 +116,7 @@ jobs:
       - run: npm ci
       - uses: actions/download-artifact@v8
         with: { name: dist, path: dist }
-      - run: npx playwright-core install ${{ matrix.nav }}
+      - run: npx playwright-core install --with-deps ${{ matrix.nav }}
       - run: node tests/release/browsers.mjs ${{ matrix.nav }}
   publier:
     needs: [bureau, android]
