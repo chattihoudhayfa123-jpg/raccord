@@ -12,7 +12,7 @@ export async function journey(p) {
     RT.edit('x', q => { q.clips[0].dur = 1; q.clips[0].filter = { id: 'sarcelle', amount: 1 } })
     step.image = (await RT.snapshot(RT.get().project, 0.5)).size
     const wide = RT.get().project
-    const b = await RT.exportProject(wide, { format: 'mp4', height: 360, fps: 24, quality: 'medium', title: 'essai' }, {})
+    const b = await RT.exportProject(wide, { format: 'mp4', height: 360, fps: 24, quality: 'medium', title: 'essai' }, { signal: new AbortController().signal, onProgress() {} })
     const head = new Uint8Array(await b.slice(4, 8).arrayBuffer())
     step.mp4 = b.size; step.sign = String.fromCharCode(...head); step.isolated = crossOriginIsolated
     const back = document.createElement('video'); back.muted = true; back.src = URL.createObjectURL(b)
