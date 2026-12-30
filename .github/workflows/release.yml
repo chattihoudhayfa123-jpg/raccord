@@ -3,6 +3,8 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      navigateurs: { description: 'Tester seulement les navigateurs', type: boolean, default: false }
 permissions:
   contents: read
 env:
@@ -26,6 +28,7 @@ jobs:
         with: { name: fichiers-claude, path: release/Raccord-Claude.mcpb, retention-days: 3 }
   bureau:
     needs: web
+    if: ${{ !inputs.navigateurs }}
     strategy:
       fail-fast: false
       matrix: { os: [windows-latest, macos-latest, ubuntu-latest] }
@@ -60,6 +63,7 @@ jobs:
         with: { name: 'capture-${{ runner.os }}', path: 'capture-*.png', if-no-files-found: ignore, retention-days: 3 }
   android:
     needs: web
+    if: ${{ !inputs.navigateurs }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -107,7 +111,7 @@ jobs:
     continue-on-error: true
     strategy:
       fail-fast: false
-      matrix: { include: [{ nav: webkit, os: macos-latest }, { nav: firefox, os: ubuntu-latest }] }
+      matrix: { include: [{ nav: webkit, os: macos-latest }, { nav: firefox, os: windows-latest }] }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
